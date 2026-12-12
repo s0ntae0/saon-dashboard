@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ALCO-RITHM 성수 주류 MD 대시보드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&family=Noto+Sans+KR:wght@300;400;500;700&family=Cormorant+Garamond:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --ink:#0c0b09; --ink2:#15130f; --card:#1a1713; --line:rgba(217,199,163,.16); --line2:rgba(217,199,163,.3);
+  --gold:#c9a86a; --gold2:#e9d7ad; --wine:#7e2433; --paper:#f3efe7; --text:#e6e0d3; --mute:#a39c8f;
+  --serif:"Noto Serif KR","Nanum Myeongjo","Batang",serif;
+  --sans:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+  --latin:"Cormorant Garamond","Times New Roman",serif;
+  --chrome:linear-gradient(105deg,#a9a396 0%,#fffdf6 18%,#c9a86a 40%,#fffdf6 60%,#b9b3a6 80%,#f5ecd6 100%);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--ink);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.75;display:flex;height:100vh;overflow:hidden;-webkit-font-smoothing:antialiased;word-break:keep-all}
+.chrome{background:var(--chrome);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sheen 10s linear infinite}
+@keyframes sheen{to{background-position:-200% 0}}
+
+/* sidebar */
+.sidebar{width:292px;flex:none;background:linear-gradient(180deg,#14120e,#0a0908);border-right:1px solid var(--line);display:flex;flex-direction:column;height:100%}
+.sidebar-header{padding:30px 26px 24px;border-bottom:1px solid var(--line)}
+.sidebar-header h1{font-family:var(--latin);font-weight:600;font-size:27px;letter-spacing:.2em;line-height:1.1}
+.sidebar-header p{font-size:11.5px;letter-spacing:.2em;color:var(--gold);margin-top:10px}
+.nav-list{flex:1;overflow-y:auto;padding:14px 12px}
+.nav-item{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:8px;font-size:14px;color:var(--mute);cursor:pointer;transition:background .25s,color .25s;border-left:2px solid transparent;line-height:1.4}
+.nav-item:hover{background:rgba(255,255,255,.04);color:var(--paper)}
+.nav-item.active{background:rgba(201,168,106,.1);color:var(--paper);border-left-color:var(--gold);font-weight:500}
+.nav-item .step-badge{flex:none;min-width:64px;font-family:var(--latin);font-size:12.5px;letter-spacing:.1em;color:var(--gold);text-transform:uppercase}
+.nav-item.active .step-badge{color:var(--gold2)}
+.nav-item.dashboard-link{margin-top:10px;border:1px solid var(--line2);border-left:2px solid var(--gold);color:var(--gold2)}
+.nav-item.dashboard-link.active{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+.nav-item.dashboard-link.active .step-badge{color:var(--ink)}
+.sidebar-foot{padding:16px 26px;border-top:1px solid var(--line);font-family:var(--latin);font-size:11px;letter-spacing:.3em;color:#6f695e}
+
+/* main */
+.main-content{flex:1;min-width:0;overflow-y:auto;padding:44px clamp(20px,4vw,56px) 60px}
+.content-header{max-width:1180px;margin:0 auto 30px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+.content-header .subtitle{font-family:var(--latin);font-size:13px;letter-spacing:.34em;color:var(--gold);display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.content-header .subtitle::before{content:"";width:28px;height:1px;background:var(--gold)}
+.content-header h2{font-family:var(--serif);font-weight:600;font-size:clamp(24px,2.6vw,34px);line-height:1.35;color:var(--paper);letter-spacing:-.01em}
+#panelContainer{max-width:1180px;margin:0 auto}
+.step-panel{animation:fadeIn .45s cubic-bezier(.2,.7,.2,1)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 28px;margin-bottom:20px}
+.card h3{font-family:var(--serif);font-size:18px;font-weight:600;color:var(--gold2);margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+p,ul{font-size:15px;line-height:1.8;color:var(--text)}
+p+p{margin-top:8px}
+ul{list-style:none;margin-top:4px}
+li{position:relative;padding:11px 0 11px 20px;border-bottom:1px solid var(--line)}
+li:last-child{border-bottom:0;padding-bottom:2px}
+li::before{content:"";position:absolute;left:2px;top:22px;width:6px;height:6px;background:var(--gold);transform:rotate(45deg)}
+strong{color:var(--paper);font-weight:500}
+.highlight{color:var(--gold2);font-weight:500}
+.callout{background:rgba(126,36,51,.22);border-left:2px solid var(--gold);padding:16px 20px;border-radius:0 10px 10px 0;margin:14px 0 4px;font-family:var(--serif);font-size:16px;line-height:1.7;color:var(--paper)}
+
+.tw{overflow-x:auto;margin-top:6px}
+table{width:100%;border-collapse:collapse;font-size:14.5px;min-width:560px}
+th,td{padding:13px 16px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.6}
+thead th{font-size:12.5px;font-weight:500;letter-spacing:.08em;color:var(--gold);border-bottom:1px solid var(--line2);white-space:nowrap}
+tbody th{color:var(--gold2);font-weight:500;white-space:nowrap}
+tbody tr:last-child td,tbody tr:last-child th{border-bottom:0}
+tbody tr:hover td{background:rgba(255,255,255,.025)}
+td:first-child{color:var(--paper)}
+
+/* dashboard */
+.dashboard-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:20px}
+.col-12{grid-column:span 12}.col-6{grid-column:span 6}.col-4{grid-column:span 4}
+.stat-card{background:var(--card);border:1px solid var(--line);border-top:2px solid var(--gold);border-radius:14px;padding:24px 26px;height:100%}
+.stat-card .lbl{font-size:13px;color:var(--mute);line-height:1.5}
+.stat-card .val{font-family:var(--serif);font-size:30px;font-weight:600;color:var(--paper);margin:10px 0 8px;line-height:1.2;font-variant-numeric:tabular-nums}
+.stat-card .val small{font-family:var(--sans);font-size:14px;font-weight:400;color:var(--gold2);margin-left:6px}
+.stat-card .lbl.note{color:var(--gold2)}
+.chart-container{position:relative;height:320px;width:100%}
+.dashboard-grid .card{margin-bottom:0;height:100%}
+
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#2e2921;border-radius:4px}::-webkit-scrollbar-track{background:transparent}
+
+@media(max-width:980px){
+  body{flex-direction:column;height:auto;min-height:100vh;overflow:visible}
+  .sidebar{width:100%;height:auto;border-right:0;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+  .sidebar-header{padding:16px 20px 12px;border:0}.sidebar-header h1{font-size:21px}.sidebar-header p{margin-top:4px}
+  .nav-list{display:flex;gap:6px;overflow-x:auto;padding:0 14px 12px}
+  .nav-item{flex:none;border-left:0;border-bottom:2px solid transparent;white-space:nowrap;padding:8px 12px}
+  .nav-item .step-badge{min-width:0}
+  .nav-item.active{border-bottom-color:var(--gold)}
+  .nav-item.dashboard-link{margin-top:0}
+  .sidebar-foot{display:none}
+  .main-content{overflow:visible;padding-top:28px}
+  .col-6,.col-4{grid-column:span 12}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <h1 class="chrome">ALCO-RITHM</h1>
+    <p>성수 주류 MD · 17 STEP</p>
+  </div>
+  <nav class="nav-list" id="navList"></nav>
+  <div class="sidebar-foot">MERCHANDISING REPORT</div>
+</aside>
+<main class="main-content">
+  <header class="content-header">
+    <div class="subtitle" id="pageSubtitle"></div>
+    <h2 id="pageTitle"></h2>
+  </header>
+  <div id="panelContainer"></div>
+</main>
+<script>
+        const stepData = [
+            {
+                step: "Step 01",
+                title: "주류 트렌드 & 상권 갭 분석",
+                type: "text",
+                content: `
+                    <div class="card">
+                        <h3>시장 트렌드 및 상권 분석</h3>
+                        <p><span class="highlight">시장 트렌드:</span> 저도주·믹솔로지(Mixology)·헬시플레저(Healthy Pleasure) 및 프리미엄 전통주의 급부상. 단순 음주에서 '경험과 취향의 소비'로 전환.</p>
+                        <p><span class="highlight">성수동 경쟁점 분석:</span> 기존 성수동 바/술집은 천편일률적인 하이볼 메뉴(산토리/짐빔 위주) 및 고가의 와인바 위주로 양극화되어 있음.</p>
+                        <p><span class="highlight">상권 Market Gap:</span> "감각적인 비주얼 + 커스텀 미식 조합 + 담백한 가격대(1만~3만원대)"를 충족하는 믹솔로지 탭룸/커스텀 주점의 부재.</p>
+                    </div>
+                    <div class="card">
+                        <h3>3대 핵심 MD 방향성</h3>
+                        <ul>
+                            <li><strong>Sensory Mixology:</strong> 시각·화려한 페어링에 특화된 시그니처 PB 하이볼 개발</li>
+                            <li><strong>Micro-Curated NB:</strong> 소규모 도가 및 라이징 프리미엄 증류주 큐레이션</li>
+                            <li><strong>Mindful Drinking:</strong> 콤부차/무알콜/저당 베이스의 Wellness 음료 군 구축</li>
+                        </ul>
+                    </div>
+                `
+            },
+            {
+                step: "Step 02",
+                title: "매장 콘셉트 & 매출 구조",
+                type: "text",
+                content: `
+                    <div class="card">
+                        <h3>매장 콘셉트</h3>
+                        <p><span class="highlight">브랜드 명:</span> <strong>"ALCO-RITHM (알코리즘)"</strong></p>
+                        <div class="callout">"나만의 취향 도수와 아로마 노트를 선택하여 완성하는 2030 맞춤형 라이프스타일 Bar"</div>
+                    </div>
+                    <div class="card">
+                        <h3>목표 매출 구성비 (55 : 20 : 15 : 10)</h3>
+                        <div class="tw"><table>
+                            <thead>
+                                <tr><th>카테고리</th><th>비중 (%)</th><th>주요 품목</th><th>전략적 역할</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td><strong>PB 하이볼/카토크</strong></td><td><span class="highlight">55%</span></td><td>시그니처 커스텀 하이볼, 시즌 티 하이볼</td><td>고마진(80%+), 시그니처 앵커 드링크</td></tr>
+                                <tr><td><strong>프리미엄 바틀 (NB/PB)</strong></td><td>20%</td><td>증류식 소주, 국내 수제 위스키, 크래프트 진</td><td>객단가 상승, 테이블 프리미엄 분위기 연출</td></tr>
+                                <tr><td><strong>웰니스 & N/A</strong></td><td>15%</td><td>무알콜 하이볼, 콤부차 에이드, low-ABV 음료</td><td>논드링커 유입, 헬시플레저 수요 흡수</td></tr>
+                                <tr><td><strong>사이드 푸드 페어링</strong></td><td>10%</td><td>성수 감성 핑거푸드, 치즈/부각 스낵</td><td>주류 매출 보조 및 테이블 회전 촉진</td></tr>
+                            </tbody>
+                        </table></div>
+                    </div>
+                `
+            },
+            {
+                step: "Step 03",
+                title: "어소트먼트 플랜 (24 SKUs)",
+                type: "text",
+                content: `
+                    <div class="card">
+                        <h3>어소트먼트 라인업 (Total 24 SKUs)</h3>
+                        <p>20평 매장(테이블 8개, 32석) 운영 최적화를 위해 <strong>총 24개 SKU</strong>로 선별 집중 구성.</p>
+                        <div class="tw"><table>
+                            <thead>
+                                <tr><th>컬러 / 무드 라인업</th><th>SKU 수</th><th>대표 품목 예시</th><th>포지셔닝</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td><span style="color:#4adede;">■ Refreshing Cyan</span></td><td>6 SKUs</td><td>성수 숲 하이볼, 솔잎 시트러스 시그니처</td><td>청량감, 입문자용, 인스타그래머블</td></tr>
+                                <tr><td><span style="color:#ff6b6b;">■ Mindful Coral</span></td><td>6 SKUs</td><td>라즈베리 콤부 하이볼, 제로슈가 플로럴 N/A</td><td>저도주, 무알콜, 웰니스</td></tr>
+                                <tr><td><span style="color:#feca57;">■ Deep Amber</span></td><td>6 SKUs</td><td>오크 숙성 전통주 하이볼, 싱글몰트 K-위스키</td><td>딥 믹솔로지, 중도주, 심야 고객</td></tr>
+                                <tr><td><span style="color:#ff9ff3;">■ Rich Velvet</span></td><td>6 SKUs</td><td>복분자 베리소스 드라이진, 내추럴 리큐르</td><td>프리미엄, 디저트 페어링, 높은 객단가</td></tr>
+                            </tbody>
+                        </table></div>
+                    </div>
+                `
+            },
+            {
+                step: "Step 04",
+                title: "상세 제품 스펙 정의",
+                type: "text",
+                content: `
+                    <div class="card">
+                        <h3>주요 품목 상세 스펙</h3>
+                        <div class="tw"><table>
+                            <thead>
+                                <tr><th>분류</th><th>상품명</th><th>Base Spirit</th><th>Mixer / Flavor</th><th>ABV (%)</th><th>Target Price</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>PB Highball</td><td>성수 바이브 (Seongsu Vibe)</td><td>국산 증류식 소주 (25%)</td><td>청포도 + 탄산수 + 생라임</td><td>7.0%</td><td>9,000원</td></tr>
+                                <tr><td>PB Highball</td><td>연무장 스모키 (Yeonmujang)</td><td>피트 위스키 + 오크 시럽</td><td>토닉워터 + 시나몬 스틱</td><td>9.5%</td><td>11,000원</td></tr>
+                                <tr><td>PB Bottle</td><td>알코리즘 오크 375</td><td>쌀 증류주 (오크통 1년 숙성)</td><td>단품 (온더락 전용)</td><td>24.0%</td><td>38,000원</td></tr>
+                                <tr><td>Curated NB</td><td>화요 53 / 원소주 스피릿</td><td>프리미엄 증류주 NB</td><td>전용 토닉 세트 제공</td><td>24~53%</td><td>32,000~65,000원</td></tr>
+                                <tr><td>Wellness N/A</td><td>제로 성수 콤부차</td><td>발효 유기농 티 베이스</td><td>스파클링 + 믹스베리</td><td>0.0%</td><td>7,500원</td></tr>
+                            </tbody>
+                        </table></div>
+                    </div>
+                `
+            },
+            {
+                step: "Step 05",
+                title: "캡슐 MD 배분 전략",
+                type: "text",
+                content: `
+                    <div class="card">
+                        <h3>매대 & 공간 배분 (Capsule Allocation)</h3>
+                        <ul>
+                            <li><strong>Capsule 1 (Signature PB Highball - 50% Visual Focus):</strong> 메인 바 탭(Tap) 시스템 및 전면 디스플레이 존 배치. 최단 동선 확보.</li>
+                            <li><strong>Capsule 2 (Curated K-Spirit & Craft - 20%):</strong> 벽면 백바(Back-Bar) 조명 장식장 배치. 프리미엄 이미지 구축.</li>
+                            <li><strong>Capsule 3 (Wellness & Zero ABV - 15%):</strong> 쇼케이스 유리 냉장고 배치. 맑고 깨끗한 헬시 브랜드 인상 제공.</li>
+                            <li><strong>Capsule 4 (Seasonal Limited Edition - 15%):</strong> 입구 팝업 캡슐 테이블. 매월 변경되는 팝업 주류 존.</li>
+                        </ul>
+                    </div>
+                `
+            },
+            {
+                step: "Step 06",
+                title: "스타일 스펙트럼 매트릭스",
+                type: "text",
+                content: `
+                    <div class="card">
+                        <h3>4분면 포지셔닝 매트릭스 (ABV vs Flavor)</h3>
+                        <div class="tw"><table>
+                            <thead>
+                                <tr><th>구분</th><th>Low Sweetness (드라이/깔끔)</th><th>High Sweetness (달콤/과일향)</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><th>High ABV (15%+ )</th><td><strong>[Deep Amber]</strong><br>K-Whisky, 오크 증류주, 클래식 진토닉</td><td><strong>[Rich Velvet]</strong><br>복분자 리큐르 바틀, 포트와인 믹스</td></tr>
+                                <tr><th>Low ABV (0~8%)</th><td><strong>[Refreshing Cyan]</strong><br>솔잎 탄산 하이볼, 탄산 증류주 스프리츠</td><td><strong>[Mindful Coral]</strong><br>콤부차 에이드, 무알콜 믹스베리 하이볼</td></tr>
+                            </tbody>
+                        </table></div>
+                    </div>
+                `
+            },
+            {
+                step: "Step 07",
+                title: "베이스 원료 & 가니시 스펙",
+                type: "text",
+                content: `
+                    <div class="card">
+                        <h3>베이스 원료 규격</h3>
+                        <ul>
+                            <li><strong>Base Spirits:</strong> 국내 소규모 도가 원주(25도, 40도 쌀증류주), 영국산 피트 위스키 원액.</li>
+                            <li><strong>Mixers & Syrups:</strong> 자체 레시피 수제 시럽 4종(솔잎, 오크, 로즈마리, 복분자) 및 프리미엄 탄산수.</li>
+                            <li><strong>Functional Additives:</strong> 유기농 콤부차 발효 원액, L-테아닌/비타민C 파우더.</li>
+                            <li><strong>Garnish & Botanicals:</strong> 동결건조 라임/레몬 슬라이스, 생 로즈마리, 타임, 시나몬 스틱.</li>
+                        </ul>
+                    </div>
+                `
+            },
+            {
+                step: "Step 08",
+                title: "용량 & 글라스웨어 스펙",
+                type: "text",
+                content: `
+                    <div class="card">
+                        <h3>글라스웨어 규격 및 서빙 연출</h3>
+                        <div class="tw"><table>
+                            <thead>
+                                <tr><th>카테고리</th><th>전용 글라스 / 용기</th><th>용량</th><th>디자인 특징 & 서빙 연출</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>PB Highball</td><td>고급 크리스탈 하이볼 글라스</td><td>450ml</td><td>사각 통얼음(6x6cm) + 로고 레터링 인쇄</td></tr>
+                                <tr><td>PB/NB Bottle</td><td>자체 제작 둥근 스퀘어 유리병</td><td>375ml</td><td>코르크 마개 + 라벨 스탬핑 디테일</td></tr>
+                                <tr><td>On-the-Rocks</td><td>크리스탈 온더락 텀블러</td><td>300ml</td><td>구형 크리스탈 아이스 (Sphere Ice)</td></tr>
+                                <tr><td>Wellness N/A</td><td>슬림 튜립 롱드링크 글라스</td><td>400ml</td><td>허브 & 허니콤 생 가니시 허브 레이어드</td></tr>
+                            </tbody>
+                        </table></div>
+                    </div>
+                `
+            },
+            {
+                step: "Step 09",
+                title: "가격대 아키텍처 & 마진 설계",
+                type: "text",
+                content: `
+                    <div class="card">
+                        <h3>Price Zone & Target Margin</h3>
+                        <div class="tw"><table>
+                            <thead>
+                                <tr><th>Price Zone</th><th>가격 구간</th><th>대상 카테고리</th><th>목표 원가율 (%)</th><th>목표 마진율 (%)</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>Zone 1 (Entry)</td><td>7,500 ~ 8,500원</td><td>무알콜 / 웰니스 에이드</td><td>15%</td><td><span class="highlight">85%</span></td></tr>
+                                <tr><td>Zone 2 (Main)</td><td>9,000 ~ 11,000원</td><td>PB 시그니처 하이볼</td><td>18%</td><td><span class="highlight">82%</span></td></tr>
+                                <tr><td>Zone 3 (Premium Glass)</td><td>12,000 ~ 15,000원</td><td>스페셜 믹솔로지 / 딥 앰버</td><td>22%</td><td>78%</td></tr>
+                                <tr><td>Zone 4 (Standard Bottle)</td><td>32,000 ~ 45,000원</td><td>PB 오크 375 / 큐레이티드 NB</td><td>38%</td><td>62%</td></tr>
+                                <tr><td>Zone 5 (High-End Bottle)</td><td>55,000 ~ 89,000원</td><td>고도수 프리미엄 증류주</td><td>45%</td><td>55%</td></tr>
+                            </tbody>
+                        </table></div>
+                    </div>
+                `
+            },
+            {
+                step: "Step 10",
+                title: "입고 물류 & 배치 일정",
+                type: "text",
+                content: `
+                    <div class="card">
+                        <h3>물류 및 재고운영 관리</h3>
+                        <p><span class="highlight">월간 베이스 발주 기준:</span> 하이볼 원액 Base 600L, 토닉/탄산 1,500캔, NB 바틀 180병.</p>
+                        <ul>
+                            <li><strong>주 2회 주기적 발주 (월/목):</strong> 시럽, 가니시, 믹서류 등 신선도 유지 품목.</li>
+                            <li><strong>월 1회 정기 발주 (매월 25일):</strong> 스피릿 원액, 백바 디스플레이용 바틀, 포장재.</li>
+                            <li><strong>안전재고(Safety Stock):</strong> 평균 일일 소비량의 4일분(하이볼 120L 상당) 상시 유지.</li>
+                        </ul>
+                    </div>
+                `
+            },
+            {
+                step: "Step 11",
+                title: "VMD & 연출 디스플레이",
+                type: "text",
+                content: `
+                    <div class="card">
+                        <h3>공간 비주얼 연출 전략</h3>
+                        <ul>
+                            <li><strong>Lighting:</strong> 3000K 웜톤 핀조명을 백바 바틀 및 하이볼 탭에 집중 조명 (인스타 포토존 효과).</li>
+                            <li><strong>Display Facing:</strong> 전면 8개 메인 하이볼 탭에 RGB 아크릴 폰트 라벨링 적용.</li>
+                            <li><strong>Table Spotlights:</strong> 테이블마다 주류 잔 하단에 LED 코스터 배치로 음료의 색감 강조.</li>
+                            <li><strong>Scent & Sound:</strong> 성수 특유의 시티팝/딥하우스 BGM + 우디 시트러스 아로마 디퓨저 운영.</li>
+                        </ul>
+                    </div>
+                `
+            },
+            {
+                step: "Step 12",
+                title: "스태프 교육 & 서빙 스크립트",
+                type: "text",
+                content: `
+                    <div class="card">
+                        <h3>고객 응대 & 업셀링 전략</h3>
+                        <div class="callout">"안녕하세요! 고객님의 오늘 기분이나 선호하는 도수에 맞춰 '알코리즘 카드'로 최적의 믹솔로지를 추천해 드릴까요?"</div>
+                        <ul>
+                            <li><strong>AI 취향 추천 서빙:</strong> 테이블 QR 코드로 취향 선택 시 스태프 탭에 메뉴 추천 즉시 송출.</li>
+                            <li><strong>업셀링(Up-selling) 교육:</strong> 하이볼 주문 시 "프리미엄 오크 원주 변경(+2,000원)" 및 "스페셜 핑거푸드 세트" 제안.</li>
+                        </ul>
+                    </div>
+                `
+            },
+            {
+                step: "Step 13 & 14",
+                title: "목표 매출, 손익분석 (P&L) & 소진 계획",
+                type: "text",
+                content: `
+                    <div class="card">
+                        <h3>손익 구조 (월 매출 4,500만원 기준)</h3>
+                        <div class="tw"><table>
+                            <thead>
+                                <tr><th>항목</th><th>월 금액 (원)</th><th>비율 (%)</th><th>비고</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td><strong>총 매출액 (Gross Revenue)</strong></td><td><strong>45,000,000원</strong></td><td><strong>100.0%</strong></td><td>일 평균 약 150만원</td></tr>
+                                <tr><td>주류/음료 원가 (COGS)</td><td>10,350,000원</td><td>23.0%</td><td>PB 하이볼 고마진 구조</td></tr>
+                                <tr><td>안주/푸드 원가</td><td>5,400,000원</td><td>12.0%</td><td>핑거푸드 위주 (10% 비중)</td></tr>
+                                <tr><td>임차료 (성수동 20평)</td><td>5,500,000원</td><td>12.2%</td><td>성수동 메인 상권 수준</td></tr>
+                                <tr><td>인건비 (매니저1 + 알바2)</td><td>7,500,000원</td><td>16.7%</td><td>효율적 동선 배치</td></tr>
+                                <tr><td>기타 공과금 및 마케팅비</td><td>3,500,000원</td><td>7.8%</td><td>SNS 광고, 일반경비</td></tr>
+                                <tr><td><strong>영업 이익 (Net Profit)</strong></td><td><span class="highlight">12,750,000원</span></td><td><span class="highlight">28.3%</span></td><td><strong>영업이익률 28.3%</strong></td></tr>
+                            </tbody>
+                        </table></div>
+                        <p style="margin-top:14px;"><span class="highlight">재고 소진 계획:</span> Target 소진율 86.8%. 시즌 종료 10일 전 "Happy Hour 1+1" 및 팝업 쿠폰 발급으로 미소진 재고 제로화.</p>
+                    </div>
+                `
+            },
+            {
+                step: "Step 15~17",
+                title: "12개월 수요·생산·현금흐름 인터렉티브 대시보드",
+                type: "dashboard",
+                content: "" // Filled dynamically
+            }
+        ];
+
+        const months = ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월'];
+        const demandIndex = [85, 90, 105, 110, 125, 130, 135, 120, 110, 115, 100, 145];
+        const baseDemandL = [510, 540, 630, 660, 750, 780, 810, 720, 660, 690, 600, 870];
+        const productionL = [714, 756, 882, 924, 1050, 1092, 1134, 1008, 924, 966, 840, 1218];
+        const cashInflow = [3825, 4050, 4725, 4950, 5625, 5850, 6075, 5400, 4950, 5175, 4500, 6525];
+        const cashOutflow = [2950, 3020, 3350, 3480, 3850, 3980, 4090, 3720, 3480, 3600, 3225, 4320];
+        const netCashFlow = [875, 1030, 1375, 1470, 1775, 1870, 1985, 1680, 1470, 1575, 1275, 2205];
+
+        const sum = a => a.reduce((x, y) => x + y, 0);
+        const fmtMan = v => (v >= 10000 ? Math.floor(v / 10000) + '억 ' : '') + (v % 10000).toLocaleString() + '만원';
+        let demandChartInstance = null;
+        let productionChartInstance = null;
+        let cashChartInstance = null;
+
+        function renderNav() {
+            const navList = document.getElementById('navList');
+            stepData.forEach((item, index) => {
+                const navItem = document.createElement('div');
+                const isDash = item.type === 'dashboard';
+                navItem.className = `nav-item ${isDash ? 'dashboard-link' : ''} ${index === 0 ? 'active' : ''}`;
+                navItem.onclick = () => switchStep(index);
+                navItem.innerHTML = `
+                    <span class="step-badge">${item.step}</span>
+                    <span>${item.title}</span>
+                `;
+                navList.appendChild(navItem);
+            });
+        }
+
+        function switchStep(index) {
+            document.querySelectorAll('.nav-item').forEach((el, i) => {
+                if(i === index) el.classList.add('active');
+                else el.classList.remove('active');
+            });
+
+            const current = stepData[index];
+            document.getElementById('pageTitle').innerText = current.title;
+            document.getElementById('pageSubtitle').innerText = current.type === 'dashboard' ? 'INTERACTIVE DASHBOARD · STEP 15 – 17' : 'MD REPORT · ' + current.step.toUpperCase();
+            document.querySelector('.main-content').scrollTo(0, 0);
+            document.querySelectorAll('.nav-item')[index].scrollIntoView({ block: 'nearest', inline: 'center' });
+
+            const container = document.getElementById('panelContainer');
+            if (current.type === 'text') {
+                container.innerHTML = `<div class="step-panel active">${current.content}</div>`;
+            } else {
+                container.innerHTML = getDashboardHTML();
+                initDashboardCharts();
+            }
+        }
+
+        function getDashboardHTML() {
+            return `
+                <div class="step-panel active">
+                    <!-- KPI Cards -->
+                    <div class="dashboard-grid" style="margin-bottom: 20px;">
+                        <div class="col-4">
+                            <div class="stat-card">
+                                <div class="lbl">Step 15. 연간 최고 수요 달성 월</div>
+                                <div class="val">${months[demandIndex.indexOf(Math.max(...demandIndex))]} <small>지수 ${Math.max(...demandIndex)}</small></div>
+                                <div class="lbl note">연말 모임 & 성수 팝업 피크</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="stat-card">
+                                <div class="lbl">Step 16. 연간 총 PB 주류 출고량</div>
+                                <div class="val">${sum(productionL).toLocaleString()} L</div>
+                                <div class="lbl note">생산 승수 1.4배 적용</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="stat-card">
+                                <div class="lbl">Step 17. 연간 누적 순 현금 흐름</div>
+                                <div class="val">${fmtMan(sum(netCashFlow))}</div>
+                                <div class="lbl note">평균 마진율 ${(sum(netCashFlow)/sum(cashInflow)*100).toFixed(1)}%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Charts Grid -->
+                    <div class="dashboard-grid">
+                        <div class="col-6">
+                            <div class="card">
+                                <h3>Step 15. 12개월 상권 수요 지수 패턴</h3>
+                                <div class="chart-container">
+                                    <canvas id="demandChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="card">
+                                <h3>Step 16. 기본 수요 vs 재계산 생산/출고량 (L)</h3>
+                                <div class="chart-container">
+                                    <canvas id="productionChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="card">
+                                <h3>Step 17. 12개월 현금 흐름 (유입 vs 유출 vs 순수익)</h3>
+                                <div class="chart-container" style="height: 350px;">
+                                    <canvas id="cashChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function initDashboardCharts() {
+            Chart.defaults.font.family = "'Noto Sans KR','Malgun Gothic',sans-serif";
+            Chart.defaults.font.size = 12.5;
+            // Chart 1: Demand Index
+            const ctx1 = document.getElementById('demandChart').getContext('2d');
+            demandChartInstance = new Chart(ctx1, {
+                type: 'line',
+                data: {
+                    labels: months,
+                    datasets: [{
+                        label: '수요 지수 (기준=100)',
+                        data: demandIndex,
+                        borderColor: '#c9a86a',
+                        backgroundColor: 'rgba(201,168,106,.14)',
+                        fill: true,
+                        tension: 0.3,
+                        borderWidth: 3,
+                        pointBackgroundColor: '#f3efe7',
+                        pointRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#e6e0d3', usePointStyle: true, boxWidth: 8, padding: 18 } } },
+                    scales: {
+                        x: { ticks: { color: '#b3ac9f' }, grid: { color: 'rgba(217,199,163,.12)' } },
+                        y: { ticks: { color: '#b3ac9f' }, grid: { color: 'rgba(217,199,163,.12)' }, min: 60, max: 160 }
+                    }
+                }
+            });
+
+            // Chart 2: Production vs Demand
+            const ctx2 = document.getElementById('productionChart').getContext('2d');
+            productionChartInstance = new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: months,
+                    datasets: [
+                        {
+                            label: '기본 수요량 (L)',
+                            data: baseDemandL,
+                            backgroundColor: 'rgba(216,214,208,.32)',
+                            borderRadius: 4
+                        },
+                        {
+                            label: '생산/출고량 (L) (x1.4)',
+                            data: productionL,
+                            backgroundColor: '#c9a86a',
+                            borderRadius: 4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#e6e0d3', usePointStyle: true, boxWidth: 8, padding: 18 } } },
+                    scales: {
+                        x: { ticks: { color: '#b3ac9f' }, grid: { color: 'rgba(217,199,163,.12)' } },
+                        y: { ticks: { color: '#b3ac9f' }, grid: { color: 'rgba(217,199,163,.12)' } }
+                    }
+                }
+            });
+
+            // Chart 3: Cash Flow
+            const ctx3 = document.getElementById('cashChart').getContext('2d');
+            cashChartInstance = new Chart(ctx3, {
+                type: 'bar',
+                data: {
+                    labels: months,
+                    datasets: [
+                        {
+                            type: 'bar',
+                            label: '현금 유입 (만원)',
+                            data: cashInflow,
+                            backgroundColor: 'rgba(216,214,208,.78)',
+                            order: 2
+                        },
+                        {
+                            type: 'bar',
+                            label: '현금 유출 (만원)',
+                            data: cashOutflow,
+                            backgroundColor: '#b8475a',
+                            order: 3
+                        },
+                        {
+                            type: 'line',
+                            label: '순 현금 흐름 (Net 수익)',
+                            data: netCashFlow,
+                            borderColor: '#c9a86a',
+                            borderWidth: 3,
+                            pointRadius: 5,
+                            pointBackgroundColor: '#f3efe7',
+                            fill: false,
+                            order: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#e6e0d3', usePointStyle: true, boxWidth: 8, padding: 18 } } },
+                    scales: {
+                        x: { ticks: { color: '#b3ac9f' }, grid: { color: 'rgba(217,199,163,.12)' } },
+                        y: { ticks: { color: '#b3ac9f' }, grid: { color: 'rgba(217,199,163,.12)' } }
+                    }
+                }
+            });
+        }
+
+        window.onload = () => {
+            renderNav();
+            switchStep(0);
+        };
+    </script>
+</body>
+</html>
